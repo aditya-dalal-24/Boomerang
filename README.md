@@ -1,4 +1,4 @@
-# Retail Revenue Copilot
+# BOOMERANG
 
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-1d4ed8?style=flat-square)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-0284c7?style=flat-square)
