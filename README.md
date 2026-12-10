@@ -6,7 +6,7 @@
 ![Offline Demo](https://img.shields.io/badge/Runtime-100%25%20Offline-15803d?style=flat-square)
 ![Tests](https://img.shields.io/badge/Pytest-11%20Passed-16a34a?style=flat-square)
 
-**Retail Revenue Copilot** is a local, zero-cost-API prototype for small retail merchants that combines two revenue-recovery engines in a single workspace:
+**Boomerang** is a local, zero-cost-API prototype for small retail merchants that combines two revenue-recovery engines in a single workspace:
 
 1. **Online Sales Agent**: A deterministic English & Hinglish chat assistant (`difflib` + keyword/state machine) that answers product inquiries, checks available stock, negotiates discounts within merchant floor rules, locks inventory for **15 minutes**, creates a simulated checkout link (`/pay/{order_id}`), and schedules a simulated delivery.
 2. **Slow-Hour Retention Engine**: Captures payment processing fees (default `0.4%`) on counter bills above a configurable threshold (default `₹1,999`), converts them into comeback rewards (capped at `10x` the fee) valid strictly during slow hours (default `Tue to Thu, 2 PM to 5 PM` for 14 days), queues one-click approved messages to **Demo Chat**, generates win-back offers for 30+ day inactive customers, and validates redemptions.
