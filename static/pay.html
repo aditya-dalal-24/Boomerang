@@ -7,41 +7,89 @@
   <link rel="stylesheet" href="/static/styles.css" />
   <style>
     .pay-wrap {
-      max-width: 560px;
-      margin: 40px auto;
+      max-width: 580px;
+      margin: 44px auto;
       padding: 0 16px;
+    }
+    .pay-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .pay-brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+      color: #fff;
+      display: grid;
+      place-items: center;
     }
     .pay-header {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       margin-bottom: 14px;
+      gap: 12px;
+    }
+    .pay-summary-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
     }
     .pay-actions {
       display: flex;
       gap: 10px;
-      margin-top: 16px;
+      margin-top: 18px;
       flex-wrap: wrap;
     }
   </style>
 </head>
 <body>
   <div class="pay-wrap">
-    <div class="card" id="payCard">
+    <div class="pay-brand">
+      <div class="pay-brand-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="2" y="5" width="20" height="14" rx="2"/>
+          <line x1="2" y1="10" x2="22" y2="10"/>
+        </svg>
+      </div>
+      <div>
+        <div style="font-weight:700;font-size:15px;">Demo Pay</div>
+        <div style="font-size:12px;color:#64748b;" id="merchantName">Simulated Payment Gateway</div>
+      </div>
+    </div>
+
+    <div class="card card-highlight" id="payCard">
       <div class="pay-header">
         <div>
-          <div style="font-size:12px;color:#64748b;" id="merchantName">Demo Pay Gateway</div>
-          <h2 style="margin:4px 0 0;">Simulated Payment Checkout</h2>
+          <h2 style="margin:0;font-size:18px;">Order Checkout</h2>
+          <div style="font-size:12px;color:#64748b;margin-top:2px;">No real money or external payment gateway is used</div>
         </div>
         <span class="badge badge-info">SIMULATED</span>
       </div>
-      <div class="sim-banner" style="margin-bottom:14px;">All payments are simulated — Demo Pay (no real money)</div>
-      <div id="payBody">Loading order...</div>
+      <div class="sim-banner" style="margin-bottom:16px;">All payments are simulated — Demo Pay local sandbox</div>
+      <div id="payBody">Loading order details...</div>
     </div>
   </div>
 
   <script>
     const orderId = window.location.pathname.split("/").filter(Boolean).pop();
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     function fmtMoney(val, m) {
       const n = Number(val || 0);
@@ -49,7 +97,7 @@
         return new Intl.NumberFormat(m.locale || "en-IN", {
           style: "currency",
           currency: m.currency_code || "INR",
-          maximumFractionDigits: 2,
+          maximumFractionDigits: n % 1 === 0 ? 0 : 2,
         }).format(n);
       } catch (_) {
         return (m.currency_symbol || "₹") + n.toFixed(2);
@@ -62,17 +110,17 @@
         const res = await fetch(`/api/payments/${orderId}`);
         const data = await res.json();
         if (!res.ok) {
-          body.innerHTML = `<p class="form-error">${data.detail || "Order not found."}</p><a class="btn btn-secondary" href="/chat">Back to Sales Chat</a>`;
+          body.innerHTML = `<p class="form-error">${escapeHtml(data.detail || "Order not found.")}</p><a class="btn btn-secondary" href="/chat">Back to Sales Chat</a>`;
           return;
         }
         const { order, merchant } = data;
         document.getElementById("merchantName").textContent = `${merchant.name} · ${order.gateway}`;
         const itemsHtml = order.items.map(it => `
           <tr>
-            <td>${it.product_name}</td>
+            <td><strong>${escapeHtml(it.product_name)}</strong></td>
             <td>${it.qty}</td>
-            <td>${fmtMoney(it.unit_price, merchant)}</td>
-            <td>${fmtMoney(it.line_total, merchant)}</td>
+            <td>${escapeHtml(fmtMoney(it.unit_price, merchant))}</td>
+            <td><strong>${escapeHtml(fmtMoney(it.line_total, merchant))}</strong></td>
           </tr>
         `).join("");
 
@@ -86,14 +134,15 @@
             <div class="pay-actions">
               <button class="btn btn-success" id="btnSuccess" onclick="simulate('success')">Simulate success</button>
               <button class="btn btn-danger" id="btnFail" onclick="simulate('failure')">Simulate failure</button>
-              <a class="btn btn-secondary" href="/chat">Back to Sales Chat</a>
+              <a class="btn btn-secondary" href="/chat" style="margin-left:auto;">Back to Sales Chat</a>
             </div>
           `;
         } else {
           const delHtml = order.delivery
-            ? `<div class="math-box" style="margin-top:12px;">
-                 <strong>Delivery Booked:</strong> ${order.delivery.partner} · Status: ${order.delivery.status}<br/>
-                 <strong>ETA:</strong> ${order.delivery.eta}
+            ? `<div class="math-box" style="margin-top:14px;background:#dcfce7;border-color:#bbf7d0;color:#14532d;">
+                 <strong>SIMULATED Payment Confirmed · Delivery Booked</strong><br/>
+                 Partner: <strong>${escapeHtml(order.delivery.partner)}</strong> · Status: ${escapeHtml(order.delivery.status)}<br/>
+                 Estimated Delivery: <strong>${escapeHtml(order.delivery.eta)}</strong>
                </div>`
             : "";
           actionHtml = `
@@ -101,22 +150,31 @@
             <div class="pay-actions">
               <a class="btn btn-primary" href="/chat">Back to Sales Chat</a>
               <a class="btn btn-secondary" href="/orders">View Orders</a>
+              <a class="btn btn-secondary" href="/">Dashboard</a>
             </div>
           `;
         }
 
         body.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-            <div><strong>Order #${order.id}</strong> · ${order.customer_name}</div>
-            <span class="badge ${statusBadge}">${order.status.replace("_", " ").toUpperCase()}</span>
+            <div><strong>Order #${order.id}</strong> · ${escapeHtml(order.customer_name)}</div>
+            <span class="badge ${statusBadge}">${escapeHtml(order.status.replace(/_/g, " ").toUpperCase())}</span>
           </div>
-          <table>
-            <thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead>
-            <tbody>${itemsHtml}</tbody>
-          </table>
-          <div style="margin-top:12px;display:flex;justify-content:space-between;font-size:15px;">
-            <span>Discount: ${fmtMoney(order.discount, merchant)}</span>
-            <strong>Payable (SIMULATED): ${fmtMoney(order.total, merchant)}</strong>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead>
+              <tbody>${itemsHtml}</tbody>
+            </table>
+          </div>
+          <div class="pay-summary-box">
+            <div>
+              <div style="font-size:12px;color:#64748b;">Negotiated Discount</div>
+              <strong>${escapeHtml(fmtMoney(order.discount, merchant))}</strong>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:12px;color:#64748b;">Payable Total (SIMULATED)</div>
+              <strong style="font-size:20px;color:#1d4ed8;">${escapeHtml(fmtMoney(order.total, merchant))}</strong>
+            </div>
           </div>
           <div id="payMsg" style="margin-top:10px;"></div>
           ${actionHtml}
@@ -129,8 +187,8 @@
     async function simulate(outcome) {
       const b1 = document.getElementById("btnSuccess");
       const b2 = document.getElementById("btnFail");
-      if (b1) b1.disabled = true;
-      if (b2) b2.disabled = true;
+      if (b1) { b1.disabled = true; if (outcome === "success") b1.textContent = "Processing..."; }
+      if (b2) { b2.disabled = true; if (outcome === "failure") b2.textContent = "Simulating..."; }
       try {
         const res = await fetch(`/api/payments/${orderId}/simulate`, {
           method: "POST",
@@ -139,22 +197,22 @@
         });
         const data = await res.json();
         if (!res.ok) {
-          document.getElementById("payMsg").innerHTML = `<div class="form-error">${data.detail || "Simulation failed"}</div>`;
-          if (b1) b1.disabled = false;
-          if (b2) b2.disabled = false;
+          document.getElementById("payMsg").innerHTML = `<div class="form-error">${escapeHtml(data.detail || "Simulation failed")}</div>`;
+          if (b1) { b1.disabled = false; b1.textContent = "Simulate success"; }
+          if (b2) { b2.disabled = false; b2.textContent = "Simulate failure"; }
           return;
         }
         if (outcome === "failure") {
           document.getElementById("payMsg").innerHTML = `<div class="form-error">SIMULATED payment failed. You can retry with Simulate success.</div>`;
-          if (b1) b1.disabled = false;
-          if (b2) b2.disabled = false;
+          if (b1) { b1.disabled = false; b1.textContent = "Simulate success"; }
+          if (b2) { b2.disabled = false; b2.textContent = "Simulate failure"; }
           return;
         }
         await loadOrder();
       } catch (e) {
         document.getElementById("payMsg").innerHTML = `<div class="form-error">Network error.</div>`;
-        if (b1) b1.disabled = false;
-        if (b2) b2.disabled = false;
+        if (b1) { b1.disabled = false; b1.textContent = "Simulate success"; }
+        if (b2) { b2.disabled = false; b2.textContent = "Simulate failure"; }
       }
     }
 
